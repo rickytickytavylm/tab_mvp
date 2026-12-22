@@ -15,8 +15,11 @@ if(ios&&!installed())return set('Сначала откройте приложе�
 if(!('Notification'in window&&'serviceWorker'in navigator))return set('Браузер не поддерживает системные уведомления.')
 const p=Notification.permission==='default'?await Notification.requestPermission():Notification.permission
 if(p!=='granted')return set('Нет разрешения. Включите уведомления для METROPOL в настройках устройства.')
-const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(no,5000))])
-await reg.showNotification('METROPOL · Маршрут готов',{body:'На сегодня запланировано 5 визитов. Откройте маршрут дня.',icon:new URL('./icon-192.png',location.href).href,tag:'test-visit'})
+let reg=await navigator.serviceWorker.getRegistration()
+if(!reg)await navigator.serviceWorker.register('./sw.js')
+reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(new Error('sw-timeout')),8000))]).catch(()=>null)
+if(!reg)return set('Сервис-воркер не активировался. Переоткройте приложение и попробуйте ещё раз.')
+await reg.showNotification('METROPOL · Маршрут готов',{body:'На сегодня запланировано 5 визитов. Откройте маршрут дня.',icon:new URL('./icon-192.png',location.href).href,badge:new URL('./icon-192.png',location.href).href,tag:'test-visit',requireInteraction:true,vibrate:[120,60,120],silent:false})
 set('Запрос передан системе. Проверьте центр уведомлений.')
 }catch{set('Система не приняла запрос. Проверьте разрешение и откройте установленное приложение повторно.')}
 }
